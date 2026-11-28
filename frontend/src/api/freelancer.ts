@@ -1,4 +1,5 @@
 import { request } from './http'
+import type { components } from './schema.gen'
 import type {
   FreelancerLabel,
   FreelancerProfile,
@@ -22,7 +23,7 @@ export const listLabels = () => request<LabelOut[]>('/labels')
 export const replaceLabels = (labels: LabelSelection[]) =>
   request<FreelancerLabel[]>('/freelancers/me/labels', { method: 'PUT', body: { labels } })
 
-export type Period = { unavailable_from: string; unavailable_to: string }
+export type Period = components['schemas']['UnavailabilityIn']
 
 export const listUnavailability = () => request<Unavailability[]>('/freelancers/me/unavailability')
 
