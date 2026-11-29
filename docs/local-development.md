@@ -127,7 +127,7 @@ You can skip this until section 8.
 ## 3. Get the code
 
 ```bash
-git clone https://github.com/varghesevv/skills.git
+git clone https://github.com/willedwards/skills.git
 cd skills
 ```
 

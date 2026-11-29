@@ -16,6 +16,10 @@ The code is on GitHub. We need automated tests on every pull request and automat
 - Test jobs run on **self-hosted runners**: the Raspberry Pi (Linux ARM64, label `pi`) and a Linux x64 machine whose runner itself runs inside a container. GitHub does not support `services:` containers on a runner that is already in a container, so the **backend** job does not use one: `scripts/ci-postgres.sh` starts PostgreSQL with `docker run` (on the runner container's own Docker network when the runner is a container, on a published local port otherwise) and removes it at the end. Both the **backend** and **frontend** jobs ask for `[self-hosted, Linux]`, so either runner can take them. Lightweight jobs (docs links, secret scan, dependency audit) and the frontend `responsive` job (a real browser needs system libraries the self-hosted runners lack; it uses a mocked API and no secrets) use GitHub-hosted `ubuntu-latest`.
 - Deployments use a GitHub **Environment** (`demo`) that holds secrets and can require approval.
 
+### Update 2026-11: GitHub-hosted runners only
+
+Every job now runs on GitHub-hosted `ubuntu-latest`. The self-hosted runners described above (the Raspberry Pi with label `pi` and the Linux x64 machine) belonged to the original repository and are not used here. `scripts/ci-postgres.sh` still starts PostgreSQL with `docker run`, which works the same on a GitHub-hosted runner. Hosted runners are free for a public repository and are fresh for every job, so no PR code ever runs on a machine of ours.
+
 ## Alternatives considered
 
 - AWS ECR: extra cost and credentials for no benefit here.

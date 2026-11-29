@@ -1,6 +1,6 @@
 # Default reviewer; add more owners as contributors join.
-*                         @varghesevv
-/infra/                   @varghesevv
-/.github/                 @varghesevv
-/docs/adr/                @varghesevv
-/backend/migrations/      @varghesevv
+*                         @willedwards
+/infra/                   @willedwards
+/.github/                 @willedwards
+/docs/adr/                @willedwards
+/backend/migrations/      @willedwards
