@@ -54,7 +54,7 @@ and application context the reviewer is given, written as a principal engineer b
 8. Cost and abuse control: A `concurrency` group cancels obsolete runs on new pushes; token usage is capped per request alongside Google Cloud budget alerts.
 9. Output format: Findings grouped as **Blocker / Should fix / Consider**, citing file and line, evidence, and suggestions. "No findings" is valid when code meets all criteria.
 
-### 2. Second reviewer on demand
+### 2. Second reviewer on demand (removed 2026-11, see section 8)
 
 A separate manual-only workflow (`claude-pr-review.yml`) runs the same script with `REVIEW_PROVIDER=claude` and the secret `ANTHROPIC_API_KEY`. It never runs automatically, posts a separate comment, and follows the same rules as above (base-branch script, no PR code, advisory, no secrets in logs).
 
@@ -95,6 +95,13 @@ Experience on the trust-model pull requests: every extra round produced new low-
 - The prompt knows the round. Round one is asked to be complete; the last round only checks that earlier points were fixed and reports defects that are still there or that the fixes introduced, with no optional points.
 - Severity is defined: `blocker` (a violated critical rule), `should_fix` (a defect you can show with an input and a wrong result) and `consider` (optional). At most three `consider` points are kept, none on the last round, and points the model cannot confirm from the diff are not reported.
 - The common brief and the component briefs now describe the church trust model (invariants, lock order, history, tokens, phone numbers) and list the project conventions that must not be reported, so the same false positives do not return. The common brief keeps the older organisation rules in a last section for pull requests on `main` until the cut-over.
+
+### 8. The Claude reviewer is removed (added 2026-11)
+
+The second reviewer of section 2 is gone: the workflow `claude-pr-review.yml`, the `claude` provider in the script, the secret `ANTHROPIC_API_KEY` and the variable `CLAUDE_MODEL`. The `GEMINI_MODEL` setting is gone too: the model is the constant `MODEL` in `review_agent.py` (`gemini-3.8-flash`), because it was already fixed in the workflow and the repository variable of the same name was never read.
+
+- Why: one advisory reviewer is enough, and a second API key is one more secret to hold and pay for.
+- What remains is the Gemini reviewer, unchanged: manual, advisory, base-branch script, two reviews per pull request. Where sections 6 and 7 speak of "each reviewer", there is now one.
 
 ## Alternatives considered
 

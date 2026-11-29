@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Advisory pull request reviewer using the Gemini or Claude API (see docs/adr/0013).
-
-REVIEW_PROVIDER selects the model vendor: "gemini" (default) or "claude".
+"""Advisory pull request reviewer using the Gemini API (see docs/adr/0013).
 
 Output: one summary comment (what the PR does, risk, general findings) that is updated in place, plus
 inline review comments on the changed lines. Inline comments are normal review threads, so people can
@@ -25,10 +23,9 @@ import urllib.request
 
 import review_components as rc
 
-PROVIDER = os.environ.get("REVIEW_PROVIDER", "gemini").lower()
-PROVIDER_NAMES = {"gemini": "Gemini", "claude": "Claude"}
-# Each provider keeps its own comment, so the two reviews can sit side by side on one PR.
-COMMENT_HEADING = f"### 🤖 {PROVIDER_NAMES.get(PROVIDER, 'Gemini')} Advisory Code Review"
+# The model is fixed here; if it is retired, the log shows a 404 and the name to switch to.
+MODEL = "gemini-3.8-flash"
+COMMENT_HEADING = "### 🤖 Gemini Advisory Code Review"
 MAX_DIFF_CHARS = 40000
 MAX_CONTEXT_CHARS = 6000
 MAX_COMMENT_CHARS = 60000
@@ -164,7 +161,7 @@ def github_request(url: str, token: str, method: str = "GET", payload: dict | No
     headers = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
-        "User-Agent": f"{PROVIDER_NAMES.get(PROVIDER, 'Gemini')}-PR-Reviewer",
+        "User-Agent": "Gemini-PR-Reviewer",
         "Content-Type": "application/json",
     }
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
@@ -242,10 +239,10 @@ def fingerprint(path: str, title: str) -> str:
 
 
 def marker(fp: str) -> str:
-    return f"<!-- {PROVIDER}-finding:{fp} -->"
+    return f"<!-- gemini-finding:{fp} -->"
 
 
-MARKER_RE = re.compile(r"<!-- (?:gemini|claude)-finding:([0-9a-f]{12}) -->")
+MARKER_RE = re.compile(r"<!-- gemini-finding:([0-9a-f]{12}) -->")
 
 
 def parse_review(text: str) -> dict | None:
@@ -489,7 +486,7 @@ def post_inline_review(repo: str, pr_num: str, token: str, findings: list[dict])
         return True
     payload = {
         "event": "COMMENT",
-        "body": f"{PROVIDER_NAMES[PROVIDER]} left {len(findings)} new point(s) on specific lines. "
+        "body": f"Gemini left {len(findings)} new point(s) on specific lines. "
                 "Reply in each thread, then resolve it.",
         "comments": [
             {"path": f["path"], "line": f["line"], "side": "RIGHT", "body": inline_body(f)} for f in findings
@@ -544,31 +541,6 @@ def call_gemini(api_key: str, model: str, system: str, user: str):
     if getattr(response, "candidates", None):
         reason = str(getattr(response.candidates[0], "finish_reason", "") or "")
     return (response.text or "").strip(), "MAX_TOKENS" in reason
-
-
-def call_claude(api_key: str, model: str, system: str, user: str):
-    """Returns (text, truncated)."""
-    import anthropic
-
-    client = anthropic.Anthropic(api_key=api_key)
-    response = with_retry(
-        lambda: client.messages.create(
-            model=model,
-            max_tokens=MAX_OUTPUT_TOKENS,
-            system=system,
-            messages=[{"role": "user", "content": user}],
-        )
-    )
-    text = "".join(b.text for b in response.content if getattr(b, "type", "") == "text")
-    return text.strip(), response.stop_reason == "max_tokens"
-
-
-PROVIDER_SETTINGS = {
-    # provider: (api key variable, model variable, default model, call)
-    "gemini": ("GEMINI_API_KEY", "GEMINI_MODEL", "gemini-3.8-flash", call_gemini),
-    "claude": ("ANTHROPIC_API_KEY", "CLAUDE_MODEL", "claude-sonnet-5-5", call_claude),
-}
-
 
 
 def fetch_head_sha(repo: str, pr_num: str, token: str) -> str:
@@ -635,12 +607,8 @@ def dedupe_findings(findings) -> list:
 
 
 def main() -> int:
-    if PROVIDER not in PROVIDER_SETTINGS:
-        print(f"Error: unknown REVIEW_PROVIDER '{PROVIDER}'.")
-        return 1
-    key_var, model_var, default_model, call = PROVIDER_SETTINGS[PROVIDER]
-    api_key = os.environ.get(key_var)
-    model = os.environ.get(model_var) or default_model
+    api_key = os.environ.get("GEMINI_API_KEY")
+    model = MODEL
     token = os.environ.get("GH_TOKEN")
     repo = os.environ.get("REPO")
     pr_num = os.environ.get("PR_NUMBER", "")
@@ -659,7 +627,7 @@ def main() -> int:
         done = 0
     if done >= max_rounds:
         message = (
-            f"{PROVIDER_NAMES[PROVIDER]} already reviewed this pull request {done} time(s), the most it gets. "
+            f"Gemini already reviewed this pull request {done} time(s), the most it gets. "
             "Answer the open threads and let the human reviewer decide."
             + ("" if forced else " Tick `force` to review once more.")
         )
@@ -776,8 +744,8 @@ def main() -> int:
             scope=scope if len(calls) > 1 else "", focus=focus, heads=heads,
             round_no=round_no, max_rounds=max_rounds,
         )
-        print(f"Sending request {index} of {len(calls)} ({scope}) to {PROVIDER_NAMES[PROVIDER]} ({model})...")
-        text, was_truncated = call(api_key, model, system, user)
+        print(f"Sending request {index} of {len(calls)} ({scope}) to Gemini ({model})...")
+        text, was_truncated = call_gemini(api_key, model, system, user)
         truncated = truncated or was_truncated
         parsed = parse_review(text) if text else None
         if parsed is None:

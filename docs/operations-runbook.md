@@ -323,7 +323,7 @@ Advisory review comment on a pull request, **started by hand** (it does not run 
 
 - Secret: repository secret `GEMINI_API_KEY` (Settings > Secrets and variables > Actions). Never commit it or print it.
 - Use a paid-tier or Vertex key so submitted code is not retained or used for model training (ADR-0013), and set a budget alert on the Google Cloud project.
-- The model is set in the workflow (`GEMINI_MODEL`, default `gemini-3.8-flash`; if a model is retired, the log shows a 404 and the name to switch to).
+- The model is the constant `MODEL` in `.github/scripts/review_agent.py` (`gemini-3.8-flash`). If a model is retired, the log shows a 404 and the name to switch to; change the constant and merge.
 - Run: Actions > "Gemini PR Review (manual)" > Run workflow, with the PR number (optional: `components`, `focus`). Run it again after pushing changes; the comment and the review threads are updated, not duplicated.
 - Files: workflow `.github/workflows/gemini-pr-review.yml`, script `.github/scripts/review_agent.py` with tests `test_review_agent.py`, review briefs (see "How a review is built" below).
 - The workflow checks out the base commit, so changes to the script or brief take effect after they are merged.
@@ -331,7 +331,7 @@ Advisory review comment on a pull request, **started by hand** (it does not run 
 
 ### How a review is built (components)
 
-One workflow per reviewer and one script serve every component. The script groups the changed files by component using `.github/review/components.json` (backend, frontend, mobile, infra, ci, docs; longest path prefix wins, anything else is "other") and builds each request from:
+One workflow and one script serve every component. The script groups the changed files by component using `.github/review/components.json` (backend, frontend, mobile, infra, ci, docs; longest path prefix wins, anything else is "other") and builds each request from:
 
 - the common brief `.github/review_context.md` (max 6000 characters), plus
 - one short brief per component that changed, in `.github/review/<name>.md` (max 3000 characters each; `contract.md` for the API-contract pass). The script fails with a clear message if a brief is too long.
@@ -346,7 +346,7 @@ Manual runs accept two optional inputs: `components` (for example `mobile,docs`)
 
 ### Reading and answering the review
 
-Each reviewer (Gemini, Claude) leaves two kinds of output:
+The reviewer leaves two kinds of output:
 
 - **One summary comment**, updated on every run: "What this PR does" (a short overview so reviewers do not depend on the PR description), the risk level, general findings and files not reviewed.
 - **Inline review comments** on the changed lines. These are normal review threads: reply with how you handled the point or why it is a false positive, then click "Resolve conversation". On the next run the reviewer sees earlier points and the replies, and does not raise them again.
@@ -357,15 +357,6 @@ If GitHub refuses the inline comments (for example a line is outside the diff), 
 
 - `REVIEW_BOT_LOGIN` (optional environment variable of the review step): the account that posts the review comments, default `github-actions[bot]`. Set it when a personal access token or a GitHub App is used instead of the workflow token; otherwise the reviewer cannot find its own earlier comments and repeats itself.
 - If the model's answer cannot be read (cut off or wrong format), the reviewer posts a short notice and never the raw answer.
-
-### Claude review (manual)
-
-A second advisory review from the Claude API. Like the Gemini one it is run only by hand. It posts its own comment ("Claude Advisory Code Review") next to the Gemini one and uses the same script and review brief.
-
-- Secret: repository secret `ANTHROPIC_API_KEY`. Optional variable `CLAUDE_MODEL` (default `claude-sonnet-5-5`).
-- Run: Actions > "Claude PR Review (manual)" > Run workflow, with the PR number.
-- It reads the script and brief from the default branch, so reviewer changes take effect after merge. It can review any PR number, including from forks, because it only sends the diff to the API and never runs PR code.
-- API usage is billed to the Anthropic account that owns the key; set a spend limit there.
 
 ## Pull requests from forks
 
