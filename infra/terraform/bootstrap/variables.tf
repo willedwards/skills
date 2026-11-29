@@ -19,13 +19,13 @@ variable "environment_name" {
 variable "github_repository" {
   description = "GitHub repository (owner/name) whose workflows may assume the roles."
   type        = string
-  default     = "varghesevv/skills"
+  default     = "willedwards/skills"
 }
 
 variable "github_repository_immutable" {
   description = "The same repository in GitHub's immutable OIDC form: owner@<owner id>/name@<repo id>."
   type        = string
-  default     = "varghesevv@1423145/skills@1427422104"
+  default     = "willedwards@911355/skills@1476532249"
 }
 
 variable "parent_zone_name" {
